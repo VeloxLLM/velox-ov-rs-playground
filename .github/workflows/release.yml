@@ -8,8 +8,8 @@ permissions:
   contents: write
 
 env:
-  OPENVINO_ARCHIVE: openvino_toolkit_windows_2026.1.0.21367.63e31528c62_x86_64.zip
-  OPENVINO_BASE_URL: https://storage.openvinotoolkit.org/repositories/openvino/packages/2026.1/windows
+  OPENVINO_ARCHIVE: openvino_toolkit_windows_vc_mt_2026.1.0.21367.63e31528c62_x86_64.zip
+  OPENVINO_BASE_URL: https://storage.openvinotoolkit.org/repositories/openvino/packages/2026.1/windows_vc_mt
 
 jobs:
   windows:
@@ -25,7 +25,7 @@ jobs:
           cargo clippy --locked --all-targets -- -D warnings
           cargo test --locked
           cargo build --locked --release
-      - name: Download and verify OpenVINO Runtime 2026.1
+      - name: Download and verify OpenVINO Runtime 2026.1 (static VC runtime)
         shell: powershell
         run: |
           $archiveUrl = "$env:OPENVINO_BASE_URL/$env:OPENVINO_ARCHIVE"

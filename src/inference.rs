@@ -53,9 +53,37 @@ pub fn resolve_model_paths(model: &Path, weights: Option<&Path>) -> Result<Model
 }
 
 fn create_core() -> Result<Core> {
+    load_bundled_runtime()?;
     Core::new().context(
         "failed to load OpenVINO Runtime; install it or place the required runtime libraries next to the executable",
     )
+}
+
+fn bundled_runtime_path(executable: &Path) -> Option<PathBuf> {
+    let directory = executable.parent()?;
+    let library_name = if cfg!(target_os = "windows") {
+        "openvino_c.dll"
+    } else if cfg!(target_os = "macos") {
+        "libopenvino_c.dylib"
+    } else {
+        "libopenvino_c.so"
+    };
+    let candidate = directory.join(library_name);
+    candidate.is_file().then_some(candidate)
+}
+
+fn load_bundled_runtime() -> Result<()> {
+    let executable = std::env::current_exe().context("failed to locate the current executable")?;
+    if let Some(library) = bundled_runtime_path(&executable) {
+        openvino_sys::library::load_from(&library).map_err(|error| {
+            anyhow::anyhow!(
+                "failed to load bundled OpenVINO Runtime {}: {}",
+                library.display(),
+                error
+            )
+        })?;
+    }
+    Ok(())
 }
 
 fn read_model(core: &mut Core, paths: &ModelPaths) -> Result<Model> {
@@ -262,5 +290,22 @@ mod tests {
         let onnx = dir.join("tiny.onnx");
         fs::write(&onnx, "test").expect("write onnx");
         assert!(resolve_model_paths(&onnx, Some(Path::new("weights.bin"))).is_err());
+    }
+
+    #[test]
+    fn resolves_runtime_next_to_executable() {
+        let dir = temp_dir().join("bundled-runtime");
+        fs::create_dir_all(&dir).expect("create runtime test dir");
+        let executable = dir.join("openvino-rust-demo.exe");
+        fs::write(&executable, []).expect("create executable fixture");
+        let library = dir.join(if cfg!(target_os = "windows") {
+            "openvino_c.dll"
+        } else if cfg!(target_os = "macos") {
+            "libopenvino_c.dylib"
+        } else {
+            "libopenvino_c.so"
+        });
+        fs::write(&library, []).expect("create runtime fixture");
+        assert_eq!(bundled_runtime_path(&executable), Some(library));
     }
 }

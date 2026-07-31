@@ -1,27 +1,37 @@
-# Windows x64 部署
+# Windows x64 部署与验收
 
-公开发布目标是：目标机无需安装 OpenVINO SDK、无需修改系统 `PATH`，解压后即可运行。
+目标：目标机没有 OpenVINO SDK、没有 OpenVINO 环境变量、没有开发工具时，解压绿色包仍可执行设备查询和测试模型推理。
 
-## 支持的包型
+## 包型
 
 | Profile | 必需前端 | 用途 |
 | --- | --- | --- |
 | `cpu-ir` | `openvino_ir_frontend.dll` | IR `.xml` + `.bin` |
 | `cpu-onnx` | `openvino_onnx_frontend.dll` | ONNX |
-| `full` | OpenVINO bin 目录全部文件 | 设备/格式实验 |
+| `full` | Runtime bin 全部文件 | 设备和格式实验 |
 
-所有包都必须包含程序、`openvino.dll`、`openvino_c.dll`、CPU 插件、`plugins.xml`、匹配的 TBB DLL、项目许可证和 OpenVINO 许可证。
+所有包必须包含：程序、`openvino.dll`、`openvino_c.dll`、CPU 插件、按实际插件生成的 `plugins.xml`、匹配的 TBB DLL、项目许可证和 OpenVINO 许可证。
 
-## VC++ Runtime
+项目的 Windows MSVC 可执行文件使用静态 CRT，发布流水线同时选择 OpenVINO `windows_vc_mt` 包。若自定义构建仍需 app-local VC++ Runtime，只能从微软授权可再分发来源取得并携带许可证；禁止从 `System32` 拼装。
 
-若目标机不能依赖已安装的 VC++ Redistributable，应从微软授权的可再分发来源取得 app-local 文件，并随包携带相应许可证。项目脚本要求显式提供来源目录和许可证，不再建议从 `System32` 复制。
+## 自动发布
 
-## 发布流程
+推送 `v*` 标签后，GitHub Actions 会：
 
-1. `cargo test`、`cargo clippy --all-targets -- -D warnings`、`cargo build --release` 全部通过。
-2. 使用 [打包脚本](../scripts/README.md)创建全新 staging 目录。
-3. 脚本逐项验证依赖并执行 `devices` 烟雾测试。
-4. 在没有 OpenVINO 环境变量和开发工具的干净 Windows x64 虚拟机中解压测试。
-5. 验证 `devices`、IR 测试模型推理、ZIP SHA-256 和许可证文件。
+1. 运行格式、Clippy、单元测试和 Release 构建。
+2. 下载官方固定版本 OpenVINO `windows_vc_mt` ZIP 及 `.sha256`，校验后解压。
+3. 生成确定性 ONNX 夹具。
+4. 构建 `cpu-ir`、`cpu-onnx`、`full` 三种全新绿色包。
+5. 在包目录运行 `devices`，并对适用包运行 IR/ONNX 推理。
+6. 上传 ZIP 和 SHA-256，创建 unsigned prerelease。
 
-未完成干净虚拟机验证的包只能标为 prerelease。
+## 干净虚拟机人工验收
+
+1. 使用无 OpenVINO、无 Rust/Node/Visual Studio、无相关环境变量的 Windows x64 虚拟机。
+2. 只复制 Release ZIP 和对应 `.sha256`。
+3. 校验 SHA-256 后解压。
+4. 执行 `openvino-rust-demo.exe devices`。
+5. 分别执行内置 IR 和 ONNX 模型推理。
+6. 检查包内许可证、`VERSION.txt` 和 `SHA256SUMS.txt`。
+
+只有上述步骤全部通过，才允许把 prerelease 提升为稳定版。代码签名证书缺失时必须保留 unsigned 标识。

@@ -282,6 +282,7 @@ dependencies = [
  "anyhow",
  "clap",
  "openvino",
+ "openvino-sys",
 ]
 
 [[package]]

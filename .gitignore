@@ -1,6 +1,7 @@
 # Rust 构建产物
 /target
 /dist
+/models/tiny_relu.onnx
 
 # 注意：本项目为二进制应用，Cargo.lock 应提交，不要忽略
 

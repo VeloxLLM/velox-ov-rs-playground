@@ -1,6 +1,6 @@
-# Windows x64 deployment
+# Windows x64 deployment and acceptance
 
-The public package target is a zip that runs without an OpenVINO SDK installation or system `PATH` changes.
+Goal: after extraction, the portable package must run device discovery and test-model inference on a target with no OpenVINO SDK, OpenVINO environment variables or development tools.
 
 ## Profiles
 
@@ -8,10 +8,30 @@ The public package target is a zip that runs without an OpenVINO SDK installatio
 | --- | --- | --- |
 | `cpu-ir` | `openvino_ir_frontend.dll` | IR `.xml` + `.bin` |
 | `cpu-onnx` | `openvino_onnx_frontend.dll` | ONNX |
-| `full` | all files from the OpenVINO bin directory | device/format experiments |
+| `full` | every Runtime bin file | device and format experiments |
 
-Every package includes the executable, OpenVINO core/C API libraries, CPU plugin, `plugins.xml`, matching TBB libraries, and project/OpenVINO licenses.
+Every package includes the executable, `openvino.dll`, `openvino_c.dll`, CPU plugin, a deterministic `plugins.xml` generated from the packaged plugins, matching TBB DLLs, the project license and the OpenVINO license.
 
-If app-local VC++ Runtime files are required, obtain them from an authorized Microsoft redistribution source and include its license. Do not assemble a release by copying arbitrary files from `System32`.
+The Windows MSVC executable uses the static CRT and the release workflow selects OpenVINO's `windows_vc_mt` package. If a custom build still needs app-local VC++ Runtime files, obtain them from an authorized Microsoft redistributable source and include its license; never assemble a package from arbitrary `System32` files.
 
-Release packages must pass Rust checks, the packaging-script `devices` smoke test, and a clean Windows x64 VM test with no development tools or OpenVINO environment variables. Anything that has not passed the VM test remains a prerelease.
+## Automated tag release
+
+For every `v*` tag, GitHub Actions:
+
+1. Runs formatting, Clippy, unit tests and a release build.
+2. Downloads the pinned official OpenVINO `windows_vc_mt` ZIP and `.sha256`, verifies and extracts it.
+3. Generates the deterministic ONNX fixture.
+4. Builds clean `cpu-ir`, `cpu-onnx` and `full` packages.
+5. Runs `devices` plus applicable IR/ONNX inference inside each package directory.
+6. Uploads ZIP/checksum artifacts and creates an unsigned prerelease.
+
+## Clean-VM acceptance
+
+1. Start a Windows x64 VM with no OpenVINO, Rust, Node, Visual Studio or related environment variables.
+2. Copy only the release ZIP and its `.sha256`.
+3. Verify SHA-256 and extract.
+4. Run `openvino-rust-demo.exe devices`.
+5. Run the bundled IR and ONNX model inference commands.
+6. Inspect licenses, `VERSION.txt` and `SHA256SUMS.txt`.
+
+Only a package that passes every step may be promoted from prerelease to stable. Keep the release explicitly unsigned until a signing certificate is available.

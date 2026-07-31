@@ -91,7 +91,7 @@ Copy-Item -LiteralPath $exe -Destination $stage
 Copy-Item -LiteralPath (Join-Path (Split-Path $PSScriptRoot -Parent) "LICENSE") -Destination (Join-Path $stage "PROJECT-LICENSE.txt")
 Copy-Item -LiteralPath $OpenVINOLicensePath -Destination (Join-Path $stage "OPENVINO-LICENSE.txt")
 
-$coreFiles = @("openvino.dll", "openvino_c.dll", "plugins.xml", "openvino_intel_cpu_plugin.dll")
+$coreFiles = @("openvino.dll", "openvino_c.dll", "openvino_intel_cpu_plugin.dll")
 foreach ($name in $coreFiles) { Copy-RequiredFile $OpenVINOPath $name $stage }
 
 if ($Profile -eq "cpu-ir") {
@@ -103,6 +103,24 @@ if ($Profile -eq "cpu-ir") {
         Copy-Item -LiteralPath $_.FullName -Destination $stage -Force
     }
 }
+
+$pluginDefinitions = @(
+    @{ Name = "AUTO"; File = "openvino_auto_plugin.dll" },
+    @{ Name = "BATCH"; File = "openvino_auto_batch_plugin.dll" },
+    @{ Name = "HETERO"; File = "openvino_hetero_plugin.dll" },
+    @{ Name = "CPU"; File = "openvino_intel_cpu_plugin.dll" },
+    @{ Name = "GPU"; File = "openvino_intel_gpu_plugin.dll" },
+    @{ Name = "NPU"; File = "openvino_intel_npu_plugin.dll" }
+)
+$pluginLines = @("<ie>", "  <plugins>")
+foreach ($plugin in $pluginDefinitions) {
+    if (Test-Path -LiteralPath (Join-Path $stage $plugin.File) -PathType Leaf) {
+        $pluginLines += "    <plugin name=`"$($plugin.Name)`" location=`"$($plugin.File)`" />"
+    }
+}
+$pluginLines += @("  </plugins>", "</ie>")
+$pluginLines | Set-Content -LiteralPath (Join-Path $stage "plugins.xml") -Encoding ASCII
+Require-File (Join-Path $stage "plugins.xml") "plugins.xml"
 
 $tbbFiles = @(Get-ChildItem -LiteralPath $TBBPath -Filter "tbb*.dll" -File)
 if ($tbbFiles.Count -eq 0) { throw "No tbb*.dll files found in $TBBPath" }
@@ -121,10 +139,15 @@ if ($ModelDir) {
     Copy-Item -Path (Join-Path $ModelDir "*") -Destination $modelDestination -Recurse
 }
 
+$openvinoVersion = (Get-Item -LiteralPath (Join-Path $stage "openvino.dll")).VersionInfo.ProductVersion
+if (-not $openvinoVersion) { $openvinoVersion = "unknown" }
+
 @(
     "name=openvino-rust-demo"
     "version=$version"
     "profile=$Profile"
+    "openvino_runtime=$openvinoVersion"
+    "target=x86_64-pc-windows-msvc"
     "created_utc=$([DateTime]::UtcNow.ToString('o'))"
 ) | Set-Content -LiteralPath (Join-Path $stage "VERSION.txt") -Encoding ASCII
 
