@@ -6,4 +6,6 @@ license = "Apache-2.0"
 description = "Rust OpenVINO inference integration demo based on openvino-rs (FFI bindings to the OpenVINO C API)"
 
 [dependencies]
-openvino = "0.11"
+anyhow = "1.0"
+clap = { version = "4.5", features = ["derive"] }
+openvino = { version = "=0.11.0", features = ["runtime-linking"] }

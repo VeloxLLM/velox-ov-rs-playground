@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.1
+        with:
+          components: rustfmt, clippy
+      - run: cargo fmt -- --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+      - run: cargo build --release
+      - name: CLI help smoke test
+        run: target\release\openvino-rust-demo.exe --help
+      - name: Windows PowerShell 5.1 script parse test
+        shell: powershell
+        run: |
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path "scripts\pack_portable.ps1"), [ref]$null, [ref]$errors
+          ) | Out-Null
+          if ($errors.Count -gt 0) { $errors | Format-List; exit 1 }
+      - name: Generate deterministic ONNX fixture
+        shell: powershell
+        run: |
+          .\scripts\generate_tiny_onnx.ps1
+          if ((Get-Item models\tiny_relu.onnx).Length -ne 93) { throw "Unexpected ONNX fixture size." }
+      - name: Portable packaging fixture test
+        shell: powershell
+        run: .\scripts\test_pack_portable.ps1

@@ -1,0 +1,68 @@
+name: Release Windows portable packages
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  OPENVINO_ARCHIVE: openvino_toolkit_windows_2026.1.0.21367.63e31528c62_x86_64.zip
+  OPENVINO_BASE_URL: https://storage.openvinotoolkit.org/repositories/openvino/packages/2026.1/windows
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.1
+        with:
+          components: rustfmt, clippy
+      - name: Verify source
+        run: |
+          cargo fmt -- --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+          cargo build --locked --release
+      - name: Download and verify OpenVINO Runtime 2026.1
+        shell: powershell
+        run: |
+          $archiveUrl = "$env:OPENVINO_BASE_URL/$env:OPENVINO_ARCHIVE"
+          Invoke-WebRequest $archiveUrl -OutFile $env:OPENVINO_ARCHIVE
+          Invoke-WebRequest "$archiveUrl.sha256" -OutFile "$env:OPENVINO_ARCHIVE.sha256"
+          $expected = (Get-Content "$env:OPENVINO_ARCHIVE.sha256" -Raw).Trim().Split()[0].ToLowerInvariant()
+          $actual = (Get-FileHash $env:OPENVINO_ARCHIVE -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "OpenVINO archive checksum mismatch." }
+          Expand-Archive $env:OPENVINO_ARCHIVE -DestinationPath openvino-package
+      - name: Build clean portable profiles
+        shell: powershell
+        run: |
+          .\scripts\generate_tiny_onnx.ps1
+          $openvinoDll = Get-ChildItem openvino-package -Recurse -Filter openvino.dll -File |
+            Where-Object { $_.DirectoryName -match "Release$" } | Select-Object -First 1
+          if (-not $openvinoDll) { throw "Could not locate the OpenVINO Release runtime directory." }
+          $runtimeDir = $openvinoDll.Directory.FullName
+          $tbbDll = Get-ChildItem openvino-package -Recurse -Filter tbb*.dll -File | Select-Object -First 1
+          if (-not $tbbDll) { throw "Could not locate the bundled TBB runtime." }
+          $license = Get-ChildItem openvino-package -Recurse -File |
+            Where-Object { $_.Name -eq "LICENSE" -or $_.Name -eq "LICENSE.txt" } | Select-Object -First 1
+          if (-not $license) { throw "Could not locate the OpenVINO license." }
+
+          foreach ($profile in @("cpu-ir", "cpu-onnx", "full")) {
+            .\scripts\pack_portable.ps1 `
+              -Profile $profile `
+              -OpenVINOPath $runtimeDir `
+              -TBBPath $tbbDll.Directory.FullName `
+              -OpenVINOLicensePath $license.FullName `
+              -ModelDir models `
+              -OutputDir dist `
+              -SkipBuild
+          }
+      - uses: softprops/action-gh-release@v2
+        with:
+          prerelease: true
+          generate_release_notes: true
+          files: |
+            dist/*.zip
+            dist/*.sha256
