@@ -35,3 +35,13 @@
 6. 检查包内许可证、`VERSION.txt` 和 `SHA256SUMS.txt`。
 
 只有上述步骤全部通过，才允许把 prerelease 提升为稳定版。代码签名证书缺失时必须保留 unsigned 标识。
+
+## 其他常用 target
+
+标签 Release 还会在原生 runner 构建并上传以下 CLI 二进制：
+
+- `x86_64-unknown-linux-gnu`
+- `x86_64-apple-darwin`
+- `aarch64-apple-darwin`
+
+这些二进制不携带目标平台 OpenVINO Runtime，Release 同时提供 `SHA256SUMS-native.txt`。目标机必须安装与 `openvino` crate `0.11.0` 兼容的 OpenVINO Runtime `2026.1.x`。Windows、Linux 和 macOS 不能互换 Runtime 动态库。

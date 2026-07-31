@@ -36,3 +36,35 @@ jobs:
       - name: Portable packaging fixture test
         shell: powershell
         run: .\scripts\test_pack_portable.ps1
+
+  cross-targets:
+    name: Cross compile ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+          - os: macos-13
+            target: x86_64-apple-darwin
+          - os: macos-14
+            target: aarch64-apple-darwin
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.1
+      - name: Add target
+        run: rustup target add ${{ matrix.target }}
+      - name: Check target
+        run: cargo check --locked --target ${{ matrix.target }}
+      - name: Build target
+        run: cargo build --locked --release --target ${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openvino-rust-demo-${{ matrix.target }}
+          path: |
+            target/${{ matrix.target }}/release/openvino-rust-demo
+            target/${{ matrix.target }}/release/openvino-rust-demo.exe
+          if-no-files-found: error

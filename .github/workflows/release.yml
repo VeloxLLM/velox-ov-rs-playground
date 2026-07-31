@@ -59,6 +59,65 @@ jobs:
               -OutputDir dist `
               -SkipBuild
           }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-portable-packages
+          path: |
+            dist/*.zip
+            dist/*.sha256
+          if-no-files-found: error
+  native-targets:
+    name: Build ${{ matrix.target }} binary
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+          - os: macos-13
+            target: x86_64-apple-darwin
+          - os: macos-14
+            target: aarch64-apple-darwin
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.1
+      - name: Add target
+        run: rustup target add ${{ matrix.target }}
+      - name: Build target binary
+        run: cargo build --locked --release --target ${{ matrix.target }}
+      - name: Stage target binary
+        shell: bash
+        run: |
+          mkdir -p release-assets
+          cp "target/${{ matrix.target }}/release/openvino-rust-demo" \
+            "release-assets/openvino-rust-demo-${{ matrix.target }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.target }}
+          path: release-assets/*
+          if-no-files-found: error
+
+  release:
+    name: Create unsigned prerelease
+    needs: [windows, native-targets]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-*
+          path: native-assets
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-portable-packages
+          path: dist
+      - name: List release assets
+        run: find native-assets dist -type f -maxdepth 3 -print 2>/dev/null || true
+      - name: Generate native binary checksums
+        shell: bash
+        run: |
+          (cd native-assets && sha256sum openvino-rust-demo-* > SHA256SUMS-native.txt)
       - uses: softprops/action-gh-release@v2
         with:
           prerelease: true
@@ -66,3 +125,4 @@ jobs:
           files: |
             dist/*.zip
             dist/*.sha256
+            native-assets/*

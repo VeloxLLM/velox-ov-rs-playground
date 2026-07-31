@@ -177,13 +177,15 @@ fn validate_demo_model(model: &Model) -> Result<Shape> {
             element_type
         );
     }
-    let output = model.get_output_by_index(0)?;
-    let output_type = output.get_element_type()?;
-    if output_type != ElementType::F32 {
-        bail!(
-            "v0.1 demo supports an F32 first output; model output is {:?}",
-            output_type
-        );
+    for index in 0..output_count {
+        let output = model.get_output_by_index(index)?;
+        let output_type = output.get_element_type()?;
+        if output_type != ElementType::F32 {
+            bail!(
+                "v0.1 demo supports F32 outputs; output[{index}] is {:?}",
+                output_type
+            );
+        }
     }
     input
         .get_shape()
@@ -209,8 +211,9 @@ pub fn run_inference(paths: &ModelPaths, device: &str, iterations: u32) -> Resul
             .join(", ");
         bail!("device '{device}' is not available; detected devices: {names}");
     }
-    let device_type: DeviceType<'static> =
-        requested.parse().expect("DeviceType parsing is infallible");
+    let device_type: DeviceType<'static> = requested
+        .parse()
+        .map_err(|error| anyhow::anyhow!("invalid OpenVINO device '{device}': {error}"))?;
     let mut compiled = core
         .compile_model(&model, device_type)
         .with_context(|| format!("failed to compile model for device {device}"))?;
@@ -239,7 +242,7 @@ pub fn run_inference(paths: &ModelPaths, device: &str, iterations: u32) -> Resul
         .context("failed to get output tensor")?;
     let values = output
         .get_data::<f32>()
-        .context("v0.1 demo supports an F32 first output only")?;
+        .context("v0.1 demo supports F32 output tensors only")?;
     if values.is_empty() {
         bail!("model returned an empty output tensor");
     }

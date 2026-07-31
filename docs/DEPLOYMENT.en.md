@@ -35,3 +35,13 @@ For every `v*` tag, GitHub Actions:
 6. Inspect licenses, `VERSION.txt` and `SHA256SUMS.txt`.
 
 Only a package that passes every step may be promoted from prerelease to stable. Keep the release explicitly unsigned until a signing certificate is available.
+
+## Other common targets
+
+The tag release also builds and uploads CLI binaries on native runners for:
+
+- `x86_64-unknown-linux-gnu`
+- `x86_64-apple-darwin`
+- `aarch64-apple-darwin`
+
+These binaries do not bundle a target-platform OpenVINO Runtime. The release also provides `SHA256SUMS-native.txt`. The target machine must install an OpenVINO Runtime `2026.1.x` compatible with the pinned `openvino` crate `0.11.0`. Windows, Linux and macOS Runtime libraries are not interchangeable.

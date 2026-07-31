@@ -11,6 +11,7 @@
 - `cpu-ir`、`cpu-onnx`、`full` 三种干净绿色包，带许可证、文件清单、ZIP 和 SHA-256。
 - Windows CI 覆盖格式、Clippy、单元测试、Release 构建、CLI 和 PowerShell 5.1 打包夹具。
 - 标签发布下载并校验官方 `windows_vc_mt` Runtime，在 app-local 环境执行 IR/ONNX 推理烟雾测试后发布 prerelease。
+- CI 与标签发布覆盖四个常用 target：Windows x64、Linux x64、macOS x64、macOS ARM64；非 Windows 版本发布 CLI 二进制并明确要求目标机安装对应 Runtime。
 
 ## 发布门禁
 
@@ -30,6 +31,7 @@
 - 静态 CRT 可执行文件不依赖 `VCRUNTIME`/`MSVCP` DLL。
 - `cpu-ir`、`cpu-onnx`、`full` 三种 `windows_vc_mt` 绿色包均完成 app-local 烟雾测试；进一步清空全部 OpenVINO 环境变量并将 `PATH` 缩减为仅 `System32` 后，IR/ONNX 包仍可执行 `devices` 和 CPU 推理。
 - 三个 ZIP 的 sidecar SHA-256 均复算一致，每个 staging 仅包含一个预期 exe，并包含清单、版本与插件配置。
+- 本机已安装并验证四个 Rust target 的 `cargo check`；Windows release 已完成完整链接，Linux/macOS 最终链接由原生 runner 执行。
 
 当前唯一不能由此开发机替代的发布门禁是“无开发工具的干净 Windows x64 虚拟机”和额外 Intel GPU/NPU 实机验收。
 
