@@ -1,0 +1,18 @@
+# Rust 构建产物
+/target
+
+# 注意：本项目为二进制应用，Cargo.lock 应提交，不要忽略
+
+# IDE
+.vscode/
+.idea/
+*.iml
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# 日志与临时文件
+*.log
+*.tmp

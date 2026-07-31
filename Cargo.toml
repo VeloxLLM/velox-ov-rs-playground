@@ -1,0 +1,9 @@
+[package]
+name = "openvino-rust-demo"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Rust OpenVINO inference integration demo based on openvino-rs (FFI bindings to the OpenVINO C API)"
+
+[dependencies]
+openvino = "0.11"
