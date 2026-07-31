@@ -50,6 +50,8 @@ Goal: no OpenVINO installation, no VC_redist installation, no system environment
 2. **plugins.xml auto-located in the same directory**: OpenVINO typically looks for `plugins.xml` in the order "`OPENVINO_PLUGINS_XML` environment variable → same directory as `openvino.dll`", so in a portable layout placing it in the same directory is sufficient, no environment variable needed (edge cases to be verified on real hardware);
 3. **App-local VC++ runtime**: placing `vcruntime140.dll`, `vcruntime140_1.dll` and `msvcp140.dll` next to the exe usually removes the need to install VC_redist (Windows 10+ ships the UCRT, no extra distribution needed).
 
+> **Why not static CRT (/MT / crt-static) for a single file**: the official OpenVINO DLLs are built with /MD, so a static CRT cannot remove the need to ship the three runtime DLLs and instead introduces the risk of two CRTs coexisting in one process. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for details.
+
 **Deployment checklist**: the minimal OpenVINO DLL set (see table above) + the three VC++ runtime DLLs (`vcruntime140.dll`, `vcruntime140_1.dll`, `msvcp140.dll`).
 
 **PowerShell example**:

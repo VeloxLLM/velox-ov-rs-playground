@@ -61,6 +61,8 @@ app-local 方式：将 `vcruntime140.dll`、`vcruntime140_1.dll`、`msvcp140.dll
 - 系统 SxS 策略可能优先加载全局已安装版本而非同目录版本【待实机验证】；缓解：保证随行 DLL 版本不低于构建机版本，避免低版本兼容问题；
 - Debug / Release 运行时不兼容；缓解：只分发 Release 版运行时（`vcruntime140.dll` 等，不带 `d` 后缀），并用 Release 构建 exe。
 
+**CRT 链接方式决策**：选定 **全 /MD + app-local 三件套**（Rust msvc target 默认即 /MD，零配置）。否决 exe 侧 `crt-static`：官方 OpenVINO DLL 均为 /MD 构建，静态 CRT 既免不掉三件套分发，又引入进程内双 CRT 并存的跨堆风险；否决 OpenVINO 源码 /MT 重编译：官方未测试配置、跨 DLL 内存/状态风险最高，且与方案 A"用官方预编译包"路线冲突。详见 [DEPLOYMENT.md](DEPLOYMENT.md) 的"CRT 链接方式与稳定性（/MT vs /MD）"章节。
+
 ### 3. plugins.xml 处理
 
 - 查找顺序：`OPENVINO_PLUGINS_XML` 环境变量 → `openvino.dll` 同目录 → 带版本后缀的子目录【待实机验证边界条件】；

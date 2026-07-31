@@ -50,6 +50,8 @@
 2. **plugins.xml 同目录自动定位**：OpenVINO 通常按“`OPENVINO_PLUGINS_XML` 环境变量 → `openvino.dll` 同目录”的顺序查找 `plugins.xml`，绿色化场景下放在同目录即可，无需环境变量【待实机验证边界条件】；
 3. **app-local VC++ 运行时**：将 `vcruntime140.dll`、`vcruntime140_1.dll`、`msvcp140.dll` 放在 exe 同目录，通常即可免装 VC_redist（Windows 10+ 内置 UCRT，无需额外分发）。
 
+> **为什么不用静态 CRT（/MT / crt-static）做单文件**：官方 OpenVINO DLL 均为 /MD 构建，静态 CRT 无法免除三件套分发，反而引入进程内双 CRT 并存风险，详见 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)。
+
 **部署清单**：OpenVINO DLL 最小集（见上表）+ VC++ 运行时 3 件套（`vcruntime140.dll`、`vcruntime140_1.dll`、`msvcp140.dll`）。
 
 **PowerShell 操作示例**：

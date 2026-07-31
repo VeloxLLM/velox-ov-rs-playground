@@ -136,16 +136,50 @@ Copy-Item "C:\Windows\System32\vcruntime140.dll","C:\Windows\System32\vcruntime1
 cd $dist; .\openvino-rust-demo.exe
 ```
 
-## 6. 故障排查
+## 6. CRT 链接方式与稳定性（/MT vs /MD）
 
-### 6.1 DLL 加载失败（缺少 openvino.dll / tbb.dll 等）
+### 6.1 /MD 与 /MT 的含义
+
+- **/MD（动态链接 CRT，MSVC 默认）**：exe / DLL 在运行时加载 `vcruntime140.dll`、`msvcp140.dll` 等运行时 DLL，整个进程共享同一份 CRT。Rust 的 `*-pc-windows-msvc` target 默认等效 /MD。
+- **/MT（静态链接 CRT）**：CRT 被静态编进二进制内部，二进制自身不再依赖 VC++ 运行时 DLL（"单文件"效果）。Rust 侧对应 `crt-static`，配置示例（`.cargo/config.toml`）：
+
+```toml
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+```
+
+### 6.2 关键限制：官方 OpenVINO DLL 是 /MD 构建
+
+Intel 官方预编译的 OpenVINO DLL（`openvino.dll`、`openvino_c.dll`、`tbb.dll` 等）均为 /MD 构建，运行时会自行加载 `msvcp140.dll` / `vcruntime140.dll`。因此 exe 侧启用 `crt-static` 只能免除 **exe 自身**对运行时 DLL 的依赖——只要携带官方 OpenVINO DLL，VC++ 运行时 3 件套仍必须同目录分发。
+
+### 6.3 三方案稳定性对比
+
+| 方案 | exe CRT | OpenVINO DLL CRT | 进程内 CRT 份数 | 是否仍需三件套 | 稳定性评价 | 结论 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 方案一：全 /MD + app-local 三件套 | /MD（Rust 默认） | /MD（官方原样） | 1 份 | 是（随 exe 分发） | 最稳定：单一 CRT，与官方构建配置一致 | **推荐** |
+| 方案二：exe crt-static + OpenVINO /MD | /MT（crt-static） | /MD（官方原样） | 2 份并存 | 是（照样要带） | 通常可运行，但跨 CRT 堆风险"出事难查" | 不推荐：稳定性下降、收益为零 |
+| 方案三：OpenVINO 源码 /MT 重编译 | /MT | /MT（自行重编译） | 每个 DLL 各嵌一份 | 否 | 最不稳定：官方未测试配置，跨 DLL 内存/状态风险最高 | 否决：失去官方升级通道，与"用官方预编译包"路线冲突 |
+
+### 6.4 为什么全 /MD 最稳定
+
+1. **单一 CRT 实例**：整个进程只有一份 CRT——一个堆、一套运行时状态，不存在跨 CRT 传递内存 / 句柄 / locale 状态的隐患；
+2. **与官方构建一致**：与 Intel 官方 OpenVINO 构建和测试配置 100% 一致，走的是官方验证过的路径；
+3. **零配置**：Rust msvc target 默认即等效 /MD，无需任何额外构建配置。
+
+### 6.5 结论
+
+什么都不改（Rust 默认 /MD），把 VC++ 运行时 3 件套与 OpenVINO DLL 一起放在 exe 同目录，既最稳定又最省事；"真单文件"的 /MT 路线在 FFI 绑定官方预编译 OpenVINO 的架构下不成立。
+
+## 7. 故障排查
+
+### 7.1 DLL 加载失败（缺少 openvino.dll / tbb.dll 等）
 
 - **诊断**：
   - 核对 exe 同目录文件是否与最小集清单一致；
   - 用 `dumpbin /imports openvino-rust-demo.exe`（以及对各 DLL 递归执行）检查导入表中缺失的依赖项。
 - **解决**：从 OpenVINO 解压包补齐缺失 DLL；注意 `tbb.dll` / `tbb12.dll` 文件名随版本可能不同【待实机验证】，以实机解压包内实际文件为准。
 
-### 6.2 插件加载失败（找不到 plugins.xml / 找不到设备）
+### 7.2 插件加载失败（找不到 plugins.xml / 找不到设备）
 
 - **诊断**：
   - 确认 `plugins.xml` 与 `openvino.dll` 在同一目录；
@@ -153,14 +187,14 @@ cd $dist; .\openvino-rust-demo.exe
   - GPU / NPU 场景确认目标机已安装对应驱动。
 - **解决**：补齐同目录文件；仍失败时可设置 `OPENVINO_PLUGINS_XML` 环境变量显式指向 `plugins.xml` 作为兜底手段（这会打破"免环境变量"目标，仅用于诊断与临时规避）。
 
-### 6.3 VC++ 运行时冲突 / 崩溃
+### 7.3 VC++ 运行时冲突 / 崩溃
 
 - **诊断**：
   - 检查 exe 同目录是否包含 Release 版 `vcruntime140.dll`、`vcruntime140_1.dll`、`msvcp140.dll`（Debug 版带 `d` 后缀，不可用于分发）；
   - 系统 SxS 策略可能优先加载全局已安装版本而非同目录版本【待实机验证】，可用 Process Explorer 等工具查看实际加载的 DLL 路径。
 - **解决**：确保随行运行时 DLL 版本不低于构建机版本；统一使用 Release 构建与 Release 运行时。
 
-## 7. 待实机验证清单
+## 8. 待实机验证清单
 
 与 [PLAN.md](PLAN.md) 中"待实机验证清单"一致：
 
