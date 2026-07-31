@@ -85,8 +85,6 @@ cd $dst; .\openvino-rust-demo.exe
 
 ## 快速开始
 
-> 当前项目处于**骨架阶段**，尚未实现实际推理逻辑，以下为预期用法。
-
 ```powershell
 # 设置 OpenVINO 安装目录（示例路径，请按实际修改）
 $env:OPENVINO_INSTALL_DIR = "C:\Program Files (x86)\Intel\openvino_2026"
@@ -94,15 +92,15 @@ $env:OPENVINO_INSTALL_DIR = "C:\Program Files (x86)\Intel\openvino_2026"
 # 构建
 cargo build
 
-# 运行（当前仅打印占位信息）
-cargo run
+# 运行推理示例
+cargo run -- models/model.xml models/model.bin
 ```
 
 ## 项目状态
 
 - [x] 项目骨架（Cargo 工程、README、LICENSE、方案文档）
-- [ ] 接入 `openvino::Core`，实现模型加载（IR / ONNX）
-- [ ] 推理示例（输入预处理、执行推理、输出解析）
+- [x] 接入 `openvino::Core`，实现模型加载（IR / ONNX）
+- [x] 推理示例（输入预处理、执行推理、输出解析）
 - [x] DLL 清单与绿色版部署文档（[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)）
 - [ ] 绿色版打包脚本（scripts/pack_portable.ps1）
 

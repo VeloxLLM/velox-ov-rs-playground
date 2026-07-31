@@ -29,7 +29,7 @@
 
 ## 部署策略：绿色版方案设计
 
-绿色版定义：免安装、免系统环境变量、免 `PATH` 修改，解压即用。用户操作指南见 [DEPLOYMENT.md](DEPLOYMENT.md)，本节记录方案设计依据。
+绿色版定义：免安装、免系统环境变量、免 `PATH` 修改，解压即用。用户操作指南见 [DEPLOYMENT.md](DEPLOYMENT.md)（[English](DEPLOYMENT.en.md)），本节记录方案设计依据。
 
 ### 1. DLL 最小化选取
 

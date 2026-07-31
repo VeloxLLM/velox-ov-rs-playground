@@ -85,8 +85,6 @@ See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the full decision tree, directo
 
 ## Quick Start
 
-> The project is currently at the **skeleton stage** — no actual inference logic is implemented yet. The following shows the expected usage.
-
 ```powershell
 # Set the OpenVINO installation directory (example path, adjust as needed)
 $env:OPENVINO_INSTALL_DIR = "C:\Program Files (x86)\Intel\openvino_2026"
@@ -94,15 +92,15 @@ $env:OPENVINO_INSTALL_DIR = "C:\Program Files (x86)\Intel\openvino_2026"
 # Build
 cargo build
 
-# Run (currently only prints placeholder info)
-cargo run
+# Run the inference example
+cargo run -- models/model.xml models/model.bin
 ```
 
 ## Project Status
 
 - [x] Project skeleton (Cargo project, README, LICENSE, plan document)
-- [ ] Integrate `openvino::Core` for model loading (IR / ONNX)
-- [ ] Inference example (input preprocessing, inference execution, output parsing)
+- [x] Integrate `openvino::Core` for model loading (IR / ONNX)
+- [x] Inference example (input preprocessing, inference execution, output parsing)
 - [x] DLL checklist and portable deployment docs ([docs/DEPLOYMENT.md](docs/DEPLOYMENT.md))
 - [ ] Portable packaging script (scripts/pack_portable.ps1)
 

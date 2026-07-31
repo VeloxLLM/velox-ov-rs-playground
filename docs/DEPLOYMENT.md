@@ -1,5 +1,7 @@
 # 绿色版部署指南（Portable Deployment Guide）
 
+> 语言：中文版 | [English](DEPLOYMENT.en.md)
+
 > 相关文档：项目说明见 [../README.md](../README.md)（英文版 [../README.en.md](../README.en.md)），技术方案与部署策略设计见 [PLAN.md](PLAN.md)。
 
 ## 1. 目标定义
@@ -92,6 +94,20 @@ Q3. 是否使用 AUTO / HETERO / BATCH 执行模式？
 
 - 上述最小集全部文件
 - `openvino_onnx_frontend.dll`
+
+**示例清单三：GPU + IR**
+
+- 示例清单一中的 `openvino_intel_cpu_plugin.dll` 换为 `openvino_intel_gpu_plugin.dll`（如需 CPU 回退则两者都带）
+- 其余文件与示例清单一相同（`openvino.dll`、`openvino_c.dll`、`openvino_ir_frontend.dll`、`tbb.dll`、`plugins.xml`）
+- 注意：GPU 场景通常依赖目标机 Intel 显卡驱动提供的系统 OpenCL（`OpenCL.dll` 由驱动安装，不随包分发）
+
+**示例清单四：NPU + IR**
+
+- 示例清单一中的 `openvino_intel_cpu_plugin.dll` 换为 `openvino_intel_npu_plugin.dll`
+- 其余文件与示例清单一相同
+- 注意：需目标机已安装 Intel NPU 驱动【待实机验证】
+
+> 若使用 `AUTO` 设备自动选择，则在上述清单基础上另加 `openvino_auto_plugin.dll`（以及所有可能被选中的设备插件）。
 
 ## 4. 绿色化目录结构示例
 
